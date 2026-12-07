@@ -1948,6 +1948,10 @@ struct FglTFRuntimeStaticMeshContext : public FGCObject
 	void AddReferencedObjects(FReferenceCollector& Collector)
 	{
 		Collector.AddReferencedObject(StaticMesh);
+		for (FStaticMaterial& StaticMaterial : StaticMaterials)
+		{
+			Collector.AddReferencedObject(StaticMaterial.MaterialInterface);
+		}
 	}
 
 	FglTFRuntimeMeshLOD& AddContextLOD()
