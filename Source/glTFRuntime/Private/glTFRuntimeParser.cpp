@@ -5265,6 +5265,16 @@ void FglTFRuntimeParser::AddReferencedObjects(FReferenceCollector& Collector)
 	Collector.AddReferencedObjects(UnlitMaterialsMap);
 	Collector.AddReferencedObjects(TransmissionMaterialsMap);
 	Collector.AddReferencedObjects(ClearCoatMaterialsMap);
+	Collector.AddReferencedObjects(SheenMaterialsMap);
+
+	// primitives cached in LODsCache hold raw material pointers
+	for (TPair<TSharedRef<FJsonObject>, FglTFRuntimeMeshLOD>& Pair : LODsCache)
+	{
+		for (FglTFRuntimePrimitive& Primitive : Pair.Value.Primitives)
+		{
+			Collector.AddReferencedObject(Primitive.Material);
+		}
+	}
 }
 
 void FglTFRuntimeParser::ClearCache()
@@ -5280,6 +5290,7 @@ void FglTFRuntimeParser::ClearCache()
 	UnlitMaterialsMap.Empty();
 	TransmissionMaterialsMap.Empty();
 	ClearCoatMaterialsMap.Empty();
+	SheenMaterialsMap.Empty();
 }
 
 float FglTFRuntimeParser::FindBestFrames(const TArray<float>& FramesTimes, float WantedTime, int32& FirstIndex, int32& SecondIndex)
