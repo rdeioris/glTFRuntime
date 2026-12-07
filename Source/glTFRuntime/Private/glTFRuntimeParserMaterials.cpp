@@ -1754,6 +1754,11 @@ UTexture2DArray* FglTFRuntimeParser::BuildTextureArray(UObject* Outer, const TAr
 
 namespace
 {
+#if ENGINE_MAJOR_VERSION < 5
+	// UE4 FVector4 is already float
+	using FVector4f = FVector4;
+#endif
+
 	// Texel access shared by the resize and mip helpers: both supported formats are read as
 	// float RGBA (8 bit values stay in 0..255, so no gamma or normalization is ever applied).
 	bool glTFRuntimeIsResamplableFormat(const EPixelFormat PixelFormat)

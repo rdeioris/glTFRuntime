@@ -1659,7 +1659,11 @@ struct FglTFRuntimePrimitive
 	TArray<FVector4> Tangents;
 	TArray<TArray<FVector2D>> UVs;
 	TArray<uint32> Indices;
+#if ENGINE_MAJOR_VERSION >= 5 && ENGINE_MINOR_VERSION >= 4
+	TObjectPtr<UMaterialInterface> Material;
+#else
 	UMaterialInterface* Material;
+#endif
 	TArray<TArray<FglTFRuntimeUInt16Vector4>> Joints;
 	TArray<TArray<FVector4>> Weights;
 	TArray<FVector4> Colors;
@@ -1764,10 +1768,7 @@ struct FglTFRuntimeSkeletalMeshContext : public FGCObject
 		return "FglTFRuntimeSkeletalMeshContext_Referencer";
 	}
 
-	void AddReferencedObjects(FReferenceCollector& Collector) override
-	{
-		Collector.AddReferencedObject(SkeletalMesh);
-	}
+	void AddReferencedObjects(FReferenceCollector& Collector) override;
 
 	const FReferenceSkeleton& GetRefSkeleton() const
 	{
@@ -1912,6 +1913,15 @@ struct FglTFRuntimeMeshLOD
 		AdditionalTransforms.Empty();
 		Skeleton.Empty();
 	}
+
+	// primitive materials are not UPROPERTYs, owners must report them to the GC
+	void AddReferencedObjects(FReferenceCollector& Collector)
+	{
+		for (FglTFRuntimePrimitive& Primitive : Primitives)
+		{
+			Collector.AddReferencedObject(Primitive.Material);
+		}
+	}
 };
 
 struct FglTFRuntimeStaticMeshContext : public FGCObject
@@ -1945,12 +1955,17 @@ struct FglTFRuntimeStaticMeshContext : public FGCObject
 		return "FglTFRuntimeStaticMeshContext_Referencer";
 	}
 
-	void AddReferencedObjects(FReferenceCollector& Collector)
+	void AddReferencedObjects(FReferenceCollector& Collector) override
 	{
 		Collector.AddReferencedObject(StaticMesh);
 		for (FStaticMaterial& StaticMaterial : StaticMaterials)
 		{
 			Collector.AddReferencedObject(StaticMaterial.MaterialInterface);
+		}
+		// LODs is not walked: it may point to stack variables or caller-owned arrays
+		for (FglTFRuntimeMeshLOD& LOD : ContextLODs)
+		{
+			LOD.AddReferencedObjects(Collector);
 		}
 	}
 

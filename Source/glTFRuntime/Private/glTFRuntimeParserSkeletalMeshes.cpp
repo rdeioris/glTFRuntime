@@ -1192,7 +1192,7 @@ USkeletalMesh* FglTFRuntimeParser::FinalizeSkeletalMeshWithLODs(TSharedRef<FglTF
 #else
 			TArray<FSkeletalMaterial>& SkeletalMaterials = SkeletalMeshContext->SkeletalMesh->Materials;
 #endif
-			int32 NewMatIndex = SkeletalMaterials.Add(SkeletalMeshContext->LODs[LODIndex]->Primitives[MatIndex].Material);
+			int32 NewMatIndex = SkeletalMaterials.Add(FSkeletalMaterial(SkeletalMeshContext->LODs[LODIndex]->Primitives[MatIndex].Material));
 
 
 			SkeletalMaterials[NewMatIndex].UVChannelData.bInitialized = true;
@@ -4820,4 +4820,18 @@ FString FglTFRuntimeParser::GetSkinJointNameFromNodeIndex(const int32 SkinIndex,
 	}
 
 	return "";
+}
+
+void FglTFRuntimeSkeletalMeshContext::AddReferencedObjects(FReferenceCollector& Collector)
+{
+	Collector.AddReferencedObject(SkeletalMesh);
+	// LODs is not walked: it may point to stack variables or caller-owned arrays
+	for (FglTFRuntimeMeshLOD& LOD : CachedRuntimeMeshLODs)
+	{
+		LOD.AddReferencedObjects(Collector);
+	}
+	for (FglTFRuntimeMeshLOD& LOD : ContextLODs)
+	{
+		LOD.AddReferencedObjects(Collector);
+	}
 }

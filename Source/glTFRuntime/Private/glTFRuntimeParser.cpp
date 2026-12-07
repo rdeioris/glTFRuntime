@@ -5267,13 +5267,10 @@ void FglTFRuntimeParser::AddReferencedObjects(FReferenceCollector& Collector)
 	Collector.AddReferencedObjects(ClearCoatMaterialsMap);
 	Collector.AddReferencedObjects(SheenMaterialsMap);
 
-	// primitives cached in LODsCache hold raw material pointers
+	// primitives cached in LODsCache hold material references
 	for (TPair<TSharedRef<FJsonObject>, FglTFRuntimeMeshLOD>& Pair : LODsCache)
 	{
-		for (FglTFRuntimePrimitive& Primitive : Pair.Value.Primitives)
-		{
-			Collector.AddReferencedObject(Primitive.Material);
-		}
+		Pair.Value.AddReferencedObjects(Collector);
 	}
 }
 
@@ -6530,7 +6527,7 @@ bool FglTFRuntimeParser::DecompressMeshOptimizer(const FglTFRuntimeBlob& Blob, c
 		uint32 VertexFifoRing[16] = {};
 		uint32 VertexFifoPos = 0;
 
-		auto EdgeFifoPush = [&](uint32 A, uint32 B) { EdgeFifoRing[(EdgeFifoPos++) & 15] = { A, B }; };
+		auto EdgeFifoPush = [&](uint32 A, uint32 B) { EdgeFifoRing[(EdgeFifoPos++) & 15] = TPair<uint32, uint32>(A, B); };
 		auto EdgeFifoGet  = [&](uint32 I) -> const TPair<uint32, uint32>& { return EdgeFifoRing[(EdgeFifoPos - 1 - I) & 15]; };
 		auto EdgeFifoSize = [&]() -> uint32 { return FMath::Min(EdgeFifoPos, 16u); };
 
