@@ -173,6 +173,14 @@ UStaticMesh* FglTFRuntimeParser::LoadStaticMesh_Internal(TSharedRef<FglTFRuntime
 		TArray<FStaticMeshBuildVertex> StaticMeshBuildVertices;
 		StaticMeshBuildVertices.AddUninitialized(NumVerticesToBuildPerLOD);
 
+		// AddUninitialized leaves Color as garbage memory. Primitives without
+		// COLOR_0 never overwrite it below, so default every vertex to white
+		// to avoid random vertex colors reaching the color attribute.
+		for (FStaticMeshBuildVertex& BuildVertex : StaticMeshBuildVertices)
+		{
+			BuildVertex.Color = FColor::White;
+		}
+
 		FBox BoundingBox;
 		BoundingBox.Init();
 
